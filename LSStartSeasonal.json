@@ -1,9 +1,9 @@
 {
   "SchemaVersion": 1,
   "Engine": {
-    "Version": "1.0.1",
+    "Version": "1.0.2",
     "Url": "https://raw.githubusercontent.com/hvqnguye-svg/LS-Start-Seasonal/main/bootstrap/LSStart.Seasonal.psm1",
-    "SHA256": "3972A4015B0EB63334D248619EF1FE74099835D110E132116D4FD2E7A640397B"
+    "SHA256": "26B277E77E8EEAC86E7F844AC8D24E378AE5930A6A1D16EE7F87364E5D924E0D"
   },
   "Active": true,
   "Id": "ChristmasCalendar2026",
