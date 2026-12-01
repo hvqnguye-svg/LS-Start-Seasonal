@@ -865,19 +865,22 @@ function Remove-LSStartExpiredSeasonalPackage {
     )
 
     $result = [ordered]@{
-        Success     = $false
-        Decision    = $null
-        PackageId   = $null
-        PackageRoot = $null
-        Existed     = $false
-        Removed     = $false
-        Error       = $null
+        Success             = $false
+        Decision            = $null
+        PackageId           = $null
+        PackageRoot         = $null
+        PackageExisted      = $false
+        PackageRemoved      = $false
+        SeasonalRootExisted = $false
+        SeasonalRootEmpty   = $false
+        SeasonalRootRemoved = $false
+        Error               = $null
     }
 
     try {
-        # ----------------------------------------------------
+        # ====================================================
         # HENT BESLUTNING
-        # ----------------------------------------------------
+        # ====================================================
 
         $decisionInfo = Get-LSStartSeasonalDecision `
             -ManifestUrl $ManifestUrl `
@@ -888,16 +891,16 @@ function Remove-LSStartExpiredSeasonalPackage {
         $result.PackageId = $decisionInfo.RemoteId
         $result.PackageRoot = $decisionInfo.PackageRoot
 
-        # Cleanup gjør bare noe ved eksplisitt Expired.
+        # Cleanup gjør bare noe dersom seasonal eksplisitt
+        # er utløpt.
         if ($decisionInfo.Decision -ne 'Expired') {
             $result.Success = $true
-
             return [PSCustomObject]$result
         }
 
-        # ----------------------------------------------------
-        # VALIDER REMOTE ID / PACKAGE ROOT
-        # ----------------------------------------------------
+        # ====================================================
+        # VALIDER REMOTE PACKAGE
+        # ====================================================
 
         if (
             [string]::IsNullOrWhiteSpace(
@@ -915,22 +918,21 @@ function Remove-LSStartExpiredSeasonalPackage {
             throw 'Expired seasonal package mangler PackageRoot.'
         }
 
-        # Hvis SeasonalRoot ikke finnes er det ingenting å rydde.
-        if (
-            -not (
-                Test-Path `
-                    -LiteralPath $SeasonalRoot `
-                    -PathType Container
-            )
-        ) {
-            $result.Success = $true
+        $seasonalRootExists = Test-Path `
+            -LiteralPath $SeasonalRoot `
+            -PathType Container
 
+        $result.SeasonalRootExisted = $seasonalRootExists
+
+        if (-not $seasonalRootExists) {
+            # Ingenting finnes lokalt.
+            $result.Success = $true
             return [PSCustomObject]$result
         }
 
-        # ----------------------------------------------------
+        # ====================================================
         # NORMALISER PATHS
-        # ----------------------------------------------------
+        # ====================================================
 
         $resolvedSeasonalRoot = (
             Resolve-Path `
@@ -957,12 +959,10 @@ function Remove-LSStartExpiredSeasonalPackage {
                 [string]$decisionInfo.PackageRoot
             )
 
-        # ----------------------------------------------------
+        # ====================================================
         # SIKKERHETSKONTROLLER
-        # ----------------------------------------------------
+        # ====================================================
 
-        # Decision-funksjonen må peke nøyaktig på:
-        # <SeasonalRoot>\<RemoteId>
         if (
             -not [string]::Equals(
                 $expectedPackageFullPath,
@@ -976,7 +976,6 @@ function Remove-LSStartExpiredSeasonalPackage {
             )
         }
 
-        # Forsvar mot feil som kunne slettet selve SeasonalRoot.
         if (
             [string]::Equals(
                 $decisionPackageFullPath,
@@ -984,10 +983,11 @@ function Remove-LSStartExpiredSeasonalPackage {
                 [System.StringComparison]::OrdinalIgnoreCase
             )
         ) {
-            throw 'Cleanup avvist fordi PackageRoot er SeasonalRoot.'
+            throw (
+                'Cleanup avvist fordi PackageRoot er SeasonalRoot.'
+            )
         }
 
-        # PackageRoot må faktisk ligge under SeasonalRoot.
         $seasonalPrefix =
             $resolvedSeasonalRoot +
             [System.IO.Path]::DirectorySeparatorChar
@@ -1004,38 +1004,78 @@ function Remove-LSStartExpiredSeasonalPackage {
             )
         }
 
-        # ----------------------------------------------------
-        # SLETT KUN EXPIRED PACKAGE
-        # ----------------------------------------------------
+        # ====================================================
+        # SLETT UTLØPT PACKAGE
+        # ====================================================
 
         $packageExists = Test-Path `
             -LiteralPath $decisionPackageFullPath `
             -PathType Container
 
-        $result.Existed = $packageExists
+        $result.PackageExisted = $packageExists
 
-        if (-not $packageExists) {
-            $result.Success = $true
+        if ($packageExists) {
+            Remove-Item `
+                -LiteralPath $decisionPackageFullPath `
+                -Recurse `
+                -Force `
+                -ErrorAction Stop
 
-            return [PSCustomObject]$result
+            if (
+                Test-Path `
+                    -LiteralPath $decisionPackageFullPath
+            ) {
+                throw (
+                    'Expired seasonal package finnes fortsatt ' +
+                    'etter cleanup.'
+                )
+            }
+
+            $result.PackageRemoved = $true
         }
 
-        Remove-Item `
-            -LiteralPath $decisionPackageFullPath `
-            -Recurse `
-            -Force `
-            -ErrorAction Stop
+        # ====================================================
+        # SLETT HELE SEASONAL ROOT HVIS DEN ER TOM
+        # ====================================================
 
         if (
             Test-Path `
-                -LiteralPath $decisionPackageFullPath
+                -LiteralPath $resolvedSeasonalRoot `
+                -PathType Container
         ) {
-            throw (
-                'Expired seasonal package finnes fortsatt etter cleanup.'
+            $remainingItems = @(
+                Get-ChildItem `
+                    -LiteralPath $resolvedSeasonalRoot `
+                    -Force `
+                    -ErrorAction Stop
             )
+
+            $result.SeasonalRootEmpty =
+                ($remainingItems.Count -eq 0)
+
+            if ($result.SeasonalRootEmpty) {
+                Remove-Item `
+                    -LiteralPath $resolvedSeasonalRoot `
+                    -Force `
+                    -ErrorAction Stop
+
+                if (
+                    Test-Path `
+                        -LiteralPath $resolvedSeasonalRoot
+                ) {
+                    throw (
+                        'SeasonalRoot finnes fortsatt etter cleanup.'
+                    )
+                }
+
+                $result.SeasonalRootRemoved = $true
+            }
+        }
+        else {
+            $result.SeasonalRootEmpty = $true
+            $result.SeasonalRootRemoved = $true
         }
 
-        $result.Removed = $true
         $result.Success = $true
     }
     catch {
