@@ -1,10 +1,15 @@
 {
   "SchemaVersion": 1,
+  "Engine": {
+    "Version": "1.0.0",
+    "Url": "https://raw.githubusercontent.com/hvqnguye-svg/LS-Start-Seasonal/main/bootstrap/LSStart.Seasonal.psm1",
+    "SHA256": "56E1A769AB723482921171B097498D624B35309ECD08E5B46F7131C959147C60"
+  },
   "Active": true,
   "Id": "ChristmasCalendar2026",
-  "Version": "1.0.0",
+  "Version": "1.0.1",
   "StartDate": "2026-12-01",
   "EndDate": "2026-12-31",
-  "PackageUrl": "https://github.com/hvqnguye-svg/LS-Start-Seasonal/releases/download/christmas-2026-v1.0.0/ChristmasCalendar2026.zip",
-  "SHA256": "9BCA505A02571D4EF94F56752FC7D9D904E9431E6C20AD367EFF1C8FCF7CC448"
+  "PackageUrl": "https://github.com/hvqnguye-svg/LS-Start-Seasonal/releases/download/christmas-2026-v1.0.1/ChristmasCalendar2026_v1.0.1.zip",
+  "SHA256": "D921BAC14396047FA9CA196705F01F0453856734B4F342E1CA5827322ECCB1C3"
 }
