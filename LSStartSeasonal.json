@@ -1,0 +1,10 @@
+{
+  "SchemaVersion": 1,
+  "Active": true,
+  "Id": "ChristmasCalendar2026",
+  "Version": "1.0.0",
+  "StartDate": "2026-12-01",
+  "EndDate": "2026-12-31",
+  "PackageUrl": "https://github.com/hvqnguye-svg/LS-Start-Seasonal/releases/download/christmas-2026-v1.0.0/ChristmasCalendar2026.zip",
+  "SHA256": "9BCA505A02571D4EF94F56752FC7D9D904E9431E6C20AD367EFF1C8FCF7CC448"
+}
